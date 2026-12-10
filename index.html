@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pro Trader 3000</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pro Trader">
+<meta name="theme-color" content="#0f1a1f">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#0f1a1f;--panel:#1b2429;--line:#273035;--ink:#e6edf0;--dim:#8a9aa3;--mint:#50d2c1;--red:#ed7088;--amber:#f0b86e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;
+  padding:env(safe-area-inset-top) max(14px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:10px;padding:12px 0 8px}
+header img{width:40px;height:40px;border-radius:10px}
+h1{font-size:19px;margin:0;font-weight:650;letter-spacing:-.01em}
+.tag{color:var(--dim);font-size:12px;margin-top:-2px}
+.px{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
+.px b{display:block;font-size:17px}.px span{font-size:11px;color:var(--dim);white-space:nowrap}
+h1{white-space:nowrap}.v small{display:block;font-size:12px;font-weight:500}
+.bar{display:flex;gap:12px;align-items:center;font-size:12.5px;color:var(--dim);padding:6px 2px 10px;flex-wrap:wrap}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block;margin-right:5px}
+.dot.on{background:var(--mint)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{font-size:12px;font-weight:600;color:var(--dim);margin:0 0 10px;text-transform:none}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px}
+.k{font-size:11.5px;color:var(--dim)}.v{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.long{color:var(--mint)}.short{color:var(--red)}
+.none{color:var(--dim);text-align:center;padding:18px 0}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+input{font:16px/1.2 inherit;font-family:inherit;color:var(--ink);background:#0f1a1f;border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%;min-height:44px}
+input:focus{outline:2px solid var(--mint);outline-offset:-1px}
+button{font:600 15px/1 inherit;font-family:inherit;border:0;border-radius:10px;min-height:44px;padding:0 12px;flex:none;color:#0f1a1f;background:var(--mint);white-space:nowrap}
+button.ghost{background:transparent;color:var(--mint);border:1px solid var(--mint)}
+button.danger{background:var(--red)}
+button.big{flex:1;min-height:54px;font-size:16px}
+button:disabled{opacity:.4}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.toggle:first-of-type{border-top:0}
+.sw{position:relative;width:50px;height:30px;flex:none}
+.sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;min-height:0}
+.sw i{position:absolute;inset:0;border-radius:15px;background:#3a474d;transition:.15s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.15s}
+.sw input:checked+i{background:var(--mint)}.sw input:checked+i::after{left:23px}
+.note{font-size:12.5px;color:var(--amber);background:rgba(240,184,110,.08);border:1px solid rgba(240,184,110,.25);border-radius:10px;padding:9px 11px;margin-bottom:12px}
+#log{font:12px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:300px;overflow-y:auto;color:#c9d4d9}
+#log .t{color:var(--dim)}
+details summary{cursor:pointer;color:var(--dim);font-size:13px;padding:6px 0;min-height:44px;display:flex;align-items:center}
+label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+.mono{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--dim);word-break:break-all}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <img id="apu" alt="">
+  <div><h1>Pro Trader 3000</h1><div class="tag">No risk, no story</div></div>
+  <div class="px"><b id="last">—</b><span id="ba">— / —</span></div>
+</header>
+<div class="bar">
+  <span><i class="dot" id="wsdot"></i><span id="wstxt">Connecting…</span></span>
+  <span id="awake">Screen: —</span>
+  <span id="next">Next 5m close —</span>
+</div>
+<div class="note">Keep this screen open. If you switch apps or lock the phone, monitoring pauses; your Hyperliquid backup stop still protects the trade.</div>
+
+<section class="card" id="tradeCard">
+  <h2>Open trade</h2>
+  <div id="trade"><div class="none">No open position</div></div>
+</section>
+
+<section class="card">
+  <h2>Trade management</h2>
+  <div class="row"><input id="ec" inputmode="decimal" placeholder="Early cut level (5m close)"><button id="ecAdd">Add</button><button class="ghost" id="ecDel">Remove</button></div>
+  <div style="margin-top:6px">
+    <div class="toggle"><span>EMA 12/21 take profit <span class="k">(5m close, chase, no market)</span></span><label class="sw"><input type="checkbox" id="ema" checked><i></i></label></div>
+    <div class="toggle"><span>Stop by last price <span class="k">(market when touched)</span></span><label class="sw"><input type="checkbox" id="lps" checked><i></i></label></div>
+  </div>
+  <div class="row"><button class="big" id="closeNow">Close now</button><button class="big danger" id="mkt">Market Close</button></div>
+</section>
+
+<section class="card">
+  <h2>Log</h2>
+  <div id="log"></div>
+</section>
+
+<details class="card" id="settings">
+  <summary>Settings</summary>
+  <label for="sAddr">Main wallet address</label><input id="sAddr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0x…">
+  <label for="sKey">API wallet private key (stays on this phone)</label><input id="sKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0x…">
+  <div class="mono" id="sAgent"></div>
+  <label for="sRisk">Risk $ (1R)</label><input id="sRisk" inputmode="decimal" value="7.75">
+  <label for="sCoin">Coin</label><input id="sCoin" value="BTC" autocapitalize="characters">
+  <label for="sJUrl">Journal URL (Apps Script)</label><input id="sJUrl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+  <label for="sJTok">Journal token</label><input id="sJTok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <div class="row"><button id="sSave">Save and connect</button><button class="ghost" id="sForget">Forget keys</button></div>
+</details>
+
+<script>// Pro Trader 3000 Mobile — núcleo sin dependencias: keccak256, sha256/hmac, secp256k1 (RFC 6979),
+// msgpack y la firma de acciones de Hyperliquid (igual que hyperliquid-python-sdk).
+const Core = (() => {
+  // ---------- bytes ----------
+  const enc = new TextEncoder();
+  const hexToBytes = (h) => {
+    h = h.replace(/^0x/i, "");
+    if (h.length % 2) h = "0" + h;
+    const out = new Uint8Array(h.length / 2);
+    for (let i = 0; i < out.length; i++) out[i] = parseInt(h.substr(i * 2, 2), 16);
+    return out;
+  };
+  const bytesToHex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  const concat = (...arrs) => {
+    const n = arrs.reduce((a, b) => a + b.length, 0);
+    const out = new Uint8Array(n);
+    let o = 0;
+    for (const a of arrs) { out.set(a, o); o += a.length; }
+    return out;
+  };
+  const bigToBytes = (x, len = 32) => hexToBytes(x.toString(16).padStart(len * 2, "0"));
+  const bytesToBig = (b) => BigInt("0x" + (bytesToHex(b) || "0"));
+
+  // ---------- keccak-256 ----------
+  const RC = [
+    0x0000000000000001n, 0x0000000000008082n, 0x800000000000808an, 0x8000000080008000n,
+    0x000000000000808bn, 0x0000000080000001n, 0x8000000080008081n, 0x8000000000008009n,
+    0x000000000000008an, 0x0000000000000088n, 0x0000000080008009n, 0x000000008000000an,
+    0x000000008000808bn, 0x800000000000008bn, 0x8000000000008089n, 0x8000000000008003n,
+    0x8000000000008002n, 0x8000000000000080n, 0x000000000000800an, 0x800000008000000an,
+    0x8000000080008081n, 0x8000000000008080n, 0x0000000080000001n, 0x8000000080008008n];
+  const ROT = [0, 1, 62, 28, 27, 36, 44, 6, 55, 20, 3, 10, 43, 25, 39, 41, 45, 15, 21, 8, 18, 2, 61, 56, 14];
+  const M64 = (1n << 64n) - 1n;
+  const rotl = (x, n) => (n === 0 ? x : ((x << BigInt(n)) | (x >> BigInt(64 - n))) & M64);
+  function keccakF(s) {
+    for (let r = 0; r < 24; r++) {
+      const C = [];
+      for (let x = 0; x < 5; x++) C[x] = s[x] ^ s[x + 5] ^ s[x + 10] ^ s[x + 15] ^ s[x + 20];
+      for (let x = 0; x < 5; x++) {
+        const D = C[(x + 4) % 5] ^ rotl(C[(x + 1) % 5], 1);
+        for (let y = 0; y < 25; y += 5) s[x + y] ^= D;
+      }
+      const B = new Array(25);
+      for (let x = 0; x < 5; x++)
+        for (let y = 0; y < 5; y++) B[y + 5 * ((2 * x + 3 * y) % 5)] = rotl(s[x + 5 * y], ROT[x + 5 * y]);
+      for (let x = 0; x < 5; x++)
+        for (let y = 0; y < 25; y += 5) s[x + y] = B[x + y] ^ (~B[(x + 1) % 5 + y] & M64 & B[(x + 2) % 5 + y]);
+      s[0] ^= RC[r];
+    }
+  }
+  function keccak256(data) {
+    if (typeof data === "string") data = enc.encode(data);
+    const rate = 136;
+    const padLen = rate - (data.length % rate);
+    const p = new Uint8Array(data.length + padLen);
+    p.set(data);
+    p[data.length] ^= 0x01;
+    p[p.length - 1] ^= 0x80;
+    const s = new Array(25).fill(0n);
+    for (let off = 0; off < p.length; off += rate) {
+      for (let i = 0; i < rate / 8; i++) {
+        let v = 0n;
+        for (let b = 7; b >= 0; b--) v = (v << 8n) | BigInt(p[off + i * 8 + b]);
+        s[i] ^= v;
+      }
+      keccakF(s);
+    }
+    const out = new Uint8Array(32);
+    for (let i = 0; i < 4; i++) for (let b = 0; b < 8; b++) out[i * 8 + b] = Number((s[i] >> BigInt(8 * b)) & 0xffn);
+    return out;
+  }
+
+  // ---------- sha256 / hmac ----------
+  const K256 = new Uint32Array([
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2]);
+  function sha256(msg) {
+    const l = msg.length;
+    const withPad = new Uint8Array(((l + 9 + 63) >> 6) << 6);
+    withPad.set(msg);
+    withPad[l] = 0x80;
+    const bits = BigInt(l) * 8n;
+    for (let i = 0; i < 8; i++) withPad[withPad.length - 1 - i] = Number((bits >> BigInt(8 * i)) & 0xffn);
+    const H = new Uint32Array([0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19]);
+    const W = new Uint32Array(64);
+    const r = (x, n) => (x >>> n) | (x << (32 - n));
+    for (let o = 0; o < withPad.length; o += 64) {
+      for (let i = 0; i < 16; i++)
+        W[i] = (withPad[o + 4 * i] << 24) | (withPad[o + 4 * i + 1] << 16) | (withPad[o + 4 * i + 2] << 8) | withPad[o + 4 * i + 3];
+      for (let i = 16; i < 64; i++) {
+        const s0 = r(W[i - 15], 7) ^ r(W[i - 15], 18) ^ (W[i - 15] >>> 3);
+        const s1 = r(W[i - 2], 17) ^ r(W[i - 2], 19) ^ (W[i - 2] >>> 10);
+        W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let i = 0; i < 64; i++) {
+        const S1 = r(e, 6) ^ r(e, 11) ^ r(e, 25);
+        const t1 = (h + S1 + ((e & f) ^ (~e & g)) + K256[i] + W[i]) | 0;
+        const S0 = r(a, 2) ^ r(a, 13) ^ r(a, 22);
+        const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      H[0] += a; H[1] += b; H[2] += c; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+    }
+    const out = new Uint8Array(32);
+    for (let i = 0; i < 8; i++) { out[4 * i] = H[i] >>> 24; out[4 * i + 1] = H[i] >>> 16; out[4 * i + 2] = H[i] >>> 8; out[4 * i + 3] = H[i]; }
+    return out;
+  }
+  function hmac(key, msg) {
+    if (key.length > 64) key = sha256(key);
+    const k = new Uint8Array(64); k.set(key);
+    const ipad = k.map((x) => x ^ 0x36), opad = k.map((x) => x ^ 0x5c);
+    return sha256(concat(opad, sha256(concat(ipad, msg))));
+  }
+
+  // ---------- secp256k1 ----------
+  const P = 0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffefffffc2fn;
+  const N = 0xfffffffffffffffffffffffffffffffebaaedce6af48a03bbfd25e8cd0364141n;
+  const G = [0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798n,
+             0x483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8n];
+  const mod = (a, m = P) => { const r = a % m; return r >= 0n ? r : r + m; };
+  const inv = (a, m = P) => { // extended euclid
+    let [lm, hm, low, high] = [1n, 0n, mod(a, m), m];
+    while (low > 1n) { const q = high / low; [lm, hm] = [hm - lm * q, lm]; [low, high] = [high - low * q, low]; }
+    return mod(lm, m);
+  };
+  // coordenadas jacobianas
+  const dbl = ([X, Y, Z]) => {
+    if (Y === 0n) return [0n, 0n, 0n];
+    const S = mod(4n * X * Y * Y), M = mod(3n * X * X);
+    const X2 = mod(M * M - 2n * S), Y2 = mod(M * (S - X2) - 8n * Y * Y * Y * Y);
+    return [X2, Y2, mod(2n * Y * Z)];
+  };
+  const add = (p, q) => {
+    if (p[2] === 0n) return q; if (q[2] === 0n) return p;
+    const [X1, Y1, Z1] = p, [X2, Y2, Z2] = q;
+    const U1 = mod(X1 * Z2 * Z2), U2 = mod(X2 * Z1 * Z1), S1 = mod(Y1 * Z2 ** 3n), S2 = mod(Y2 * Z1 ** 3n);
+    if (U1 === U2) return S1 === S2 ? dbl(p) : [0n, 0n, 0n];
+    const H = mod(U2 - U1), R = mod(S2 - S1), H2 = mod(H * H), H3 = mod(H * H2), U1H2 = mod(U1 * H2);
+    const X3 = mod(R * R - H3 - 2n * U1H2);
+    return [X3, mod(R * (U1H2 - X3) - S1 * H3), mod(H * Z1 * Z2)];
+  };
+  const mul = (k) => {
+    let R = [0n, 0n, 0n], Q = [G[0], G[1], 1n];
+    while (k > 0n) { if (k & 1n) R = add(R, Q); Q = dbl(Q); k >>= 1n; }
+    const zi = inv(R[2]);
+    return [mod(R[0] * zi * zi), mod(R[1] * zi ** 3n)];
+  };
+  function rfc6979(d, h) {
+    const x = bigToBytes(d), hb = bigToBytes(mod(bytesToBig(h), N));
+    let V = new Uint8Array(32).fill(1), K = new Uint8Array(32);
+    K = hmac(K, concat(V, [0], x, hb)); V = hmac(K, V);
+    K = hmac(K, concat(V, [1], x, hb)); V = hmac(K, V);
+    for (;;) {
+      V = hmac(K, V);
+      const k = bytesToBig(V);
+      if (k > 0n && k < N) return k;
+      K = hmac(K, concat(V, [0])); V = hmac(K, V);
+    }
+  }
+  function sign(hash32, privHex) {
+    const d = bytesToBig(hexToBytes(privHex));
+    const z = bytesToBig(hash32);
+    const k = rfc6979(d, hash32);
+    const [rx, ry] = mul(k);
+    const r = mod(rx, N);
+    let s = mod(inv(k, N) * (z + r * d), N);
+    let rec = Number(ry & 1n);
+    if (s * 2n >= N) { s = N - s; rec ^= 1; }
+    return { r, s, v: 27 + rec };
+  }
+  function address(privHex) {
+    const [x, y] = mul(bytesToBig(hexToBytes(privHex)));
+    return "0x" + bytesToHex(keccak256(concat(bigToBytes(x), bigToBytes(y))).slice(12));
+  }
+
+  // ---------- msgpack (subconjunto: mapas, arrays, strings, bools, enteros, null) ----------
+  function pack(v) {
+    const out = [];
+    const w = (...b) => out.push(...b);
+    const big = (x, n) => { for (let i = n - 1; i >= 0; i--) w(Number((BigInt(x) >> BigInt(8 * i)) & 0xffn)); };
+    const go = (x) => {
+      if (x === null || x === undefined) w(0xc0);
+      else if (x === true) w(0xc3);
+      else if (x === false) w(0xc2);
+      else if (typeof x === "number" || typeof x === "bigint") {
+        if (typeof x === "number" && !Number.isInteger(x)) throw new Error("msgpack: float no soportado");
+        const n = BigInt(x);
+        if (n < 0n) throw new Error("msgpack: negativo no soportado");
+        if (n < 128n) w(Number(n));
+        else if (n < 256n) { w(0xcc); big(n, 1); }
+        else if (n < 65536n) { w(0xcd); big(n, 2); }
+        else if (n < 4294967296n) { w(0xce); big(n, 4); }
+        else { w(0xcf); big(n, 8); }
+      } else if (typeof x === "string") {
+        const b = enc.encode(x);
+        if (b.length < 32) w(0xa0 | b.length);
+        else if (b.length < 256) w(0xd9, b.length);
+        else w(0xda, b.length >> 8, b.length & 0xff);
+        w(...b);
+      } else if (Array.isArray(x)) {
+        if (x.length < 16) w(0x90 | x.length); else w(0xdc, x.length >> 8, x.length & 0xff);
+        x.forEach(go);
+      } else {
+        const ks = Object.keys(x);
+        if (ks.length < 16) w(0x80 | ks.length); else w(0xde, ks.length >> 8, ks.length & 0xff);
+        for (const k of ks) { go(k); go(x[k]); }
+      }
+    };
+    go(v);
+    return new Uint8Array(out);
+  }
+
+  // ---------- Hyperliquid ----------
+  function floatToWire(x) {
+    const r = x.toFixed(8);
+    if (Math.abs(parseFloat(r) - x) >= 1e-12) throw new Error("float_to_wire causes rounding: " + x);
+    let s = r.includes(".") ? r.replace(/0+$/, "").replace(/\.$/, "") : r;
+    if (s === "-0") s = "0";
+    return s;
+  }
+  function actionHash(action, nonce, vault = null) {
+    const nb = new Uint8Array(8);
+    let n = BigInt(nonce);
+    for (let i = 7; i >= 0; i--) { nb[i] = Number(n & 0xffn); n >>= 8n; }
+    const tail = vault ? concat([1], hexToBytes(vault)) : new Uint8Array([0]);
+    return keccak256(concat(pack(action), nb, tail));
+  }
+  const DOMAIN_SEP = (() => {
+    const typeHash = keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)");
+    return keccak256(concat(typeHash, keccak256("Exchange"), keccak256("1"), bigToBytes(1337n), new Uint8Array(32)));
+  })();
+  const AGENT_TYPE = keccak256("Agent(string source,bytes32 connectionId)");
+  function agentDigest(connectionId, mainnet = true) {
+    const struct = keccak256(concat(AGENT_TYPE, keccak256(mainnet ? "a" : "b"), connectionId));
+    return keccak256(concat([0x19, 0x01], DOMAIN_SEP, struct));
+  }
+  function signL1Action(privHex, action, nonce, mainnet = true, vault = null) {
+    const sig = sign(agentDigest(actionHash(action, nonce, vault), mainnet), privHex);
+    return { r: "0x" + sig.r.toString(16), s: "0x" + sig.s.toString(16), v: sig.v };
+  }
+
+  // ---------- precios, tamaños, EMAs ----------
+  // Tick de precio en perps: 5 cifras significativas y como máximo (6 - szDecimals) decimales
+  const tick = (px, szDec) => Math.max(10 ** (Math.floor(Math.log10(px)) - 4), 10 ** -(6 - szDec));
+  const roundTo = (x, step) => Number((Math.round(x / step) * step).toFixed(10));
+  const roundPx = (px, szDec, dir = 0) => {
+    const t = tick(px, szDec);
+    const f = dir > 0 ? Math.ceil : dir < 0 ? Math.floor : Math.round;
+    return Number((f(px / t - 1e-9 * Math.sign(dir)) * t).toFixed(10));
+  };
+  const roundSz = (sz, szDec) => Number((Math.floor(sz * 10 ** szDec + 1e-9) / 10 ** szDec).toFixed(szDec));
+
+  function ema(vals, n) {
+    if (vals.length < n) return [];
+    const a = 2 / (n + 1);
+    let cur = vals.slice(0, n).reduce((x, y) => x + y, 0) / n;
+    const out = new Array(n - 1).fill(null);
+    out.push(cur);
+    for (const v of vals.slice(n)) { cur = a * v + (1 - a) * cur; out.push(cur); }
+    return out;
+  }
+  // {fast, slow, exit} en la última vela cerrada. Short: rápida pasa de <= a > lenta. Long: de >= a <.
+  function emaCross(closes, isLong, f = 12, s = 21) {
+    if (closes.length < s + 1) return { fast: null, slow: null, exit: false };
+    const F = ema(closes, f), S = ema(closes, s);
+    const [f1, s1, f0, s0] = [F.at(-2), S.at(-2), F.at(-1), S.at(-1)];
+    const exit = isLong ? f1 >= s1 && f0 < s0 : f1 <= s1 && f0 > s0;
+    return { fast: f0, slow: s0, exit };
+  }
+  // Tu regla: en Hyperliquid solo está el respaldo, $5 más allá del stop real.
+  const stopFromBackup = (backup, isLong, offset = 5) => (isLong ? backup + offset : backup - offset);
+
+  // Último trade cerrado (desde el fill que abrió en 0 hasta el que dejó en 0)
+  function closedTrade(fills, coin, closedSinceMs = 0) {
+    const fs = fills.filter((f) => f.coin.toUpperCase() === coin)
+      .sort((a, b) => a.time - b.time || a.tid - b.tid);
+    const after = (f) => parseFloat(f.startPosition) + (f.side === "B" ? 1 : -1) * parseFloat(f.sz);
+    let fin = -1;
+    for (let i = fs.length - 1; i >= 0; i--) if (Math.abs(after(fs[i])) < 1e-9) { fin = i; break; }
+    if (fin < 0 || fs[fin].time < closedSinceMs) return null;
+    let ini = -1;
+    for (let i = fin; i >= 0; i--) if (Math.abs(parseFloat(fs[i].startPosition)) < 1e-9) { ini = i; break; }
+    if (ini < 0) return null;
+    const t = fs.slice(ini, fin + 1);
+    const ent = t.filter((f) => Math.abs(after(f)) > Math.abs(parseFloat(f.startPosition)));
+    const sal = t.filter((f) => !ent.includes(f));
+    if (!ent.length || !sal.length) return null;
+    const q = (a) => a.reduce((x, f) => x + parseFloat(f.sz), 0);
+    const avg = (a) => a.reduce((x, f) => x + parseFloat(f.sz) * parseFloat(f.px), 0) / q(a);
+    const d = new Date(ent[0].time);
+    const fees = t.reduce((x, f) => x + parseFloat(f.fee || 0), 0);
+    const pnl = t.reduce((x, f) => x + parseFloat(f.closedPnl || 0), 0) - fees;
+    return {
+      id: `${coin}-${t[0].tid}`,
+      fecha: `${d.getMonth() + 1}/${d.getDate()}/${String(d.getFullYear() % 100).padStart(2, "0")}`,
+      hora: `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`,
+      moneda: coin,
+      es_long: ent[0].side === "B",
+      tipo: ent.some((f) => f.crossed) ? "Market" : "Limit",
+      entrada: Number(avg(ent).toFixed(6)),
+      salida: Number(avg(sal).toFixed(6)),
+      tamano: Number(q(ent).toFixed(8)),
+      pnl: Number(pnl.toFixed(4)),
+      fees: Number(fees.toFixed(4)),
+    };
+  }
+
+  return { hexToBytes, bytesToHex, keccak256, sha256, hmac, sign, address, pack, floatToWire, actionHash,
+    agentDigest, signL1Action, tick, roundTo, roundPx, roundSz, ema, emaCross, stopFromBackup, closedTrade };
+})();
+if (typeof module !== "undefined") module.exports = Core;
+</script>
+<script>// Pro Trader 3000 Mobile — motor: conexión a Hyperliquid y gestión del trade abierto.
+// Solo trabaja mientras la página está abierta en pantalla (iOS la congela en segundo plano).
+const Engine = (() => {
+  const C = typeof Core !== "undefined" ? Core : require("./core.js");
+  const API = "https://api.hyperliquid.xyz";
+  const WS_URL = "wss://api.hyperliquid.xyz/ws";
+  const MIN_NOTIONAL = 10;
+  const CANDLE_SEC = 300;          // velas de 5m
+  const CANDLE_DELAY = 0.1;        // segundos después del cierre antes de mirar
+  const EARLY_CUT_MARKET_SEC = 3;  // early cut: chase 3 s y luego a mercado (igual que en el Mac)
+
+  class Trader {
+    constructor(cfg, env = {}) {
+      this.cfg = cfg;                                      // {address, key, coin, risk, offset, maker, taker, slip}
+      this.fetch = env.fetch || ((...a) => fetch(...a));
+      this.WS = env.WebSocket || (typeof WebSocket !== "undefined" ? WebSocket : null);
+      this.now = env.now || (() => Date.now());
+      this.sleep = env.sleep || ((ms) => new Promise((r) => setTimeout(r, ms)));
+      this.log = env.log || console.log;
+      this.onChange = env.onChange || (() => {});
+      this.coin = (cfg.coin || "BTC").toUpperCase();
+      this.pos = 0; this.entry = null; this.posTime = 0;
+      this.bid = null; this.ask = null; this.last = null;
+      this.backup = null; this.stop = null; this.stopEdited = false;
+      this.earlyCut = null; this.emaTP = true; this.lastPriceStop = true;
+      this.exiting = null;            // promesa de la salida en curso
+      this.wsFills = new Map();       // `${tid}-${oid}` -> fill
+      this.orderStatus = new Map();   // oid -> "open" | "filled" | "canceled" | ...
+      this.lastNonce = 0;
+      this.running = false;
+      this.lastEvaluated = 0;         // cierre de vela (ms) ya evaluado
+      this.monitorSince = 0;
+      this.wasOpen = false;
+      this.events = [];
+    }
+
+    // ---------------- REST ----------------
+    async info(body) {
+      const r = await this.fetch(API + "/info", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error(`info ${body.type}: HTTP ${r.status}`);
+      return r.json();
+    }
+    async exchange(action) {
+      let nonce = this.now();
+      if (nonce <= this.lastNonce) nonce = this.lastNonce + 1;
+      this.lastNonce = nonce;
+      const signature = C.signL1Action(this.cfg.key, action, nonce, true);
+      const r = await this.fetch(API + "/exchange", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, nonce, signature, vaultAddress: null }) });
+      const j = await r.json();
+      if (j.status !== "ok") throw new Error(typeof j.response === "string" ? j.response : JSON.stringify(j));
+      return j.response;
+    }
+    statuses(resp) { return (resp && resp.data && resp.data.statuses) || []; }
+    wire(isBuy, px, sz, reduce, tif) {
+      return { a: this.asset, b: isBuy, p: C.floatToWire(px), s: C.floatToWire(sz), r: reduce, t: { limit: { tif } } };
+    }
+    async order(isBuy, px, sz, tif = "Alo", reduce = true) {
+      const st = this.statuses(await this.exchange({ type: "order", orders: [this.wire(isBuy, px, sz, reduce, tif)], grouping: "na" }))[0] || {};
+      return st;
+    }
+    async modify(oid, isBuy, px, sz) {
+      const st = this.statuses(await this.exchange({ type: "batchModify", modifies: [{ oid, order: this.wire(isBuy, px, sz, true, "Alo") }] }))[0] || {};
+      return st;
+    }
+    async cancel(oid) {
+      try { await this.exchange({ type: "cancel", cancels: [{ a: this.asset, o: oid }] }); } catch (e) { /* ya no estaba */ }
+    }
+
+    // ---------------- arranque ----------------
+    async start() {
+      this.running = true;
+      const meta = await this.info({ type: "meta" });
+      const i = meta.universe.findIndex((u) => u.name.toUpperCase() === this.coin);
+      if (i < 0) throw new Error(`${this.coin} not found on Hyperliquid`);
+      this.asset = i; this.szDec = meta.universe[i].szDecimals;
+      await this.refresh(true);
+      this.connectWS();
+      this.monitorSince = this.now() - 5000;
+      const c = this.currentClose();
+      this.lastEvaluated = c;                           // la próxima a evaluar es la vela en curso
+      this.loop();
+    }
+    stopAll() { this.running = false; try { this.ws && this.ws.close(); } catch (e) {} }
+
+    // Posición, entrada y stop de respaldo desde el servidor
+    async refresh(readStop = false) {
+      if (this.bid === null || !this.wsUp) {              // precios por REST si el WebSocket aún no los dio
+        const book = await this.info({ type: "l2Book", coin: this.coin });
+        const [b, a] = book.levels || [[], []];
+        if (b && b[0]) this.bid = parseFloat(b[0].px);
+        if (a && a[0]) this.ask = parseFloat(a[0].px);
+        if (this.last === null) this.last = this.bid;
+      }
+      const st = await this.info({ type: "clearinghouseState", user: this.cfg.address });
+      const p = (st.assetPositions || []).map((x) => x.position).find((x) => x.coin.toUpperCase() === this.coin);
+      const pos = p ? parseFloat(p.szi) : 0;
+      // El REST puede ir atrasado: solo manda sobre lo que dijo el WebSocket hace más de 10 s
+      this.setPos(pos, p ? parseFloat(p.entryPx) : null, this.now() - 10000);
+      if (readStop || (pos !== 0 && this.backup === null)) await this.readStop();
+      this.onChange();
+    }
+    setPos(pos, entry, t) {
+      if (t < this.posTime) return;                 // dato más viejo que el que ya tenemos
+      const was = this.pos;
+      this.pos = Math.abs(pos) < 1e-12 ? 0 : pos;
+      this.posTime = t;
+      if (entry !== undefined && entry !== null) this.entry = entry;
+      if (this.pos !== 0) this.wasOpen = true;
+      if (was !== 0 && this.pos === 0) { this.closedLong = was > 0; this.onClosed(); }
+      if (was === 0 && this.pos !== 0) { this.monitorSince = Math.min(this.monitorSince || Infinity, this.now() - 5000); this.readStop().catch(() => {}); }
+    }
+    async readStop() {
+      const orders = await this.info({ type: "frontendOpenOrders", user: this.cfg.address });
+      const trig = orders.filter((o) => o.coin.toUpperCase() === this.coin && o.reduceOnly && o.isTrigger);
+      if (!trig.length || this.pos === 0) { if (this.pos === 0) { this.backup = null; if (!this.stopEdited) this.stop = null; } return; }
+      const isLong = this.pos > 0, ref = this.entry || this.last;
+      // el stop de respaldo: trigger del lado que cierra, por el lado de la pérdida (debajo de la entrada en un long)
+      const pick = trig.filter((o) => o.side === (isLong ? "A" : "B"))
+        .map((o) => parseFloat(o.triggerPx)).filter((px) => !ref || (isLong ? px < ref : px > ref));
+      if (!pick.length) return;
+      const nuevo = isLong ? Math.max(...pick) : Math.min(...pick);
+      if (nuevo === this.backup) return;
+      this.backup = nuevo;
+      if (!this.stopEdited) {
+        this.stop = C.stopFromBackup(this.backup, isLong, this.cfg.offset ?? 5);
+        this.log(`🛡️  Backup stop on Hyperliquid at ${this.backup} → your stop is ${this.stop} (last price).`);
+      }
+      this.onChange();
+    }
+    setStop(px) { this.stop = px; this.stopEdited = px !== null; this.log(`🛡️  Stop set to ${px} (last price).`); this.onChange(); }
+
+    // ---------------- WebSocket ----------------
+    connectWS() {
+      if (!this.WS || !this.running) return;
+      const ws = new this.WS(WS_URL);
+      this.ws = ws;
+      ws.onopen = () => {
+        const sub = (s) => ws.send(JSON.stringify({ method: "subscribe", subscription: s }));
+        sub({ type: "bbo", coin: this.coin });
+        sub({ type: "trades", coin: this.coin });
+        sub({ type: "userFills", user: this.cfg.address });
+        sub({ type: "orderUpdates", user: this.cfg.address });
+        this.wsUp = true; this.onChange();
+      };
+      ws.onmessage = (ev) => this.onMsg(JSON.parse(ev.data));
+      ws.onclose = () => { this.wsUp = false; this.onChange(); if (this.running) setTimeout(() => this.connectWS(), 1000); };
+      ws.onerror = () => {};
+      clearInterval(this.pinger);
+      this.pinger = setInterval(() => { try { ws.readyState === 1 && ws.send(JSON.stringify({ method: "ping" })); } catch (e) {} }, 30000);
+    }
+    onMsg(m) {
+      if (m.channel === "bbo" && m.data && m.data.bbo) {
+        const [b, a] = m.data.bbo;
+        if (b) this.bid = parseFloat(b.px);
+        if (a) this.ask = parseFloat(a.px);
+        this.onChange();
+      } else if (m.channel === "trades") {
+        for (const t of m.data) { this.last = parseFloat(t.px); this.checkStop(this.last); }
+        this.onChange();
+      } else if (m.channel === "userFills" && m.data) {
+        if (m.data.isSnapshot) return;
+        const fills = (m.data.fills || []).filter((f) => f.coin.toUpperCase() === this.coin).sort((a, b) => a.time - b.time);
+        for (const f of fills) {
+          this.wsFills.set(`${f.tid}-${f.oid}`, f);
+          const after = parseFloat(f.startPosition) + (f.side === "B" ? 1 : -1) * parseFloat(f.sz);
+          this.setPos(after, undefined, f.time);
+          this.log(`📥 ${f.side === "B" ? "Bought" : "Sold"} ${f.sz} ${this.coin} at ${f.px}`);
+        }
+        this.onChange();
+      } else if (m.channel === "orderUpdates") {
+        for (const u of m.data || []) this.orderStatus.set(u.order.oid, u.status);
+      }
+    }
+
+    // ---------------- reglas ----------------
+    checkStop(px) {
+      if (!this.lastPriceStop || this.stop === null || this.pos === 0 || this.stopFired) return;
+      const hit = this.pos > 0 ? px <= this.stop : px >= this.stop;
+      if (!hit) return;
+      this.stopFired = true;
+      this.log(`🛑 Last price ${px} hit your stop ${this.stop} → closing at market.`);
+      this.marketClose().finally(() => { this.stopFired = false; });
+    }
+    currentClose() { const s = CANDLE_SEC * 1000; return Math.floor(this.now() / s) * s; }  // cierre más reciente (ms)
+
+    async loop() {
+      let lastRefresh = 0;
+      while (this.running) {
+        const t = this.now();
+        if (t - lastRefresh > 2000) { lastRefresh = t; this.refresh().catch((e) => this.log("⚠️  " + e.message)); }
+        const close = this.currentClose();
+        if (close > this.lastEvaluated && t >= close + CANDLE_DELAY * 1000 && this.pos !== 0 && (this.earlyCut !== null || this.emaTP)) {
+          const missed = close - this.lastEvaluated > CANDLE_SEC * 1000;
+          const done = await this.evaluate(close, missed).catch((e) => { this.log("⚠️  " + e.message); return t > close + 10000; });
+          if (done) this.lastEvaluated = close;
+        } else if (close > this.lastEvaluated && (this.pos === 0 || (this.earlyCut === null && !this.emaTP))) {
+          this.lastEvaluated = close;
+        }
+        await this.sleep(250);
+      }
+    }
+    // Lee las velas cerradas; true cuando la vela quedó evaluada
+    async evaluate(closeMs, missed) {
+      const s = CANDLE_SEC * 1000;
+      const velas = await this.info({ type: "candleSnapshot", req: { coin: this.coin, interval: "5m", startTime: closeMs - 200 * s, endTime: closeMs + 1000 } });
+      const closed = velas.filter((v) => v.t < closeMs).sort((a, b) => a.t - b.t);
+      const confirmed = velas.some((v) => v.t >= closeMs);
+      if (!closed.length || closed.at(-1).t !== closeMs - s) return this.now() > closeMs + 5000;
+      if (!confirmed && this.now() < closeMs + 3000) return false;          // esperar la vela siguiente
+      const closes = closed.map((v) => parseFloat(v.c));
+      const close = closes.at(-1);
+      const hora = new Date(closeMs).toTimeString().slice(0, 5);
+      const isLong = this.pos > 0;
+      if (missed) this.log(`⏯️  Back on screen: checking the ${hora} close you missed.`);
+      if (this.earlyCut !== null) {
+        const cut = isLong ? close < this.earlyCut : close > this.earlyCut;
+        this.log(`🕯️  Close ${hora}: ${close} vs ${this.earlyCut} → ${cut ? "CUT" : "hold"}`);
+        if (cut) { await this.closeChase({ limitSec: EARLY_CUT_MARKET_SEC, reason: "Early cut" }); return true; }
+      }
+      if (this.emaTP) {
+        const r = C.emaCross(closes, isLong);
+        if (r.fast === null) this.log("⚠️  Not enough candles for EMA 21 yet.");
+        else {
+          this.log(`📈 Close ${hora}: EMA12 ${r.fast.toFixed(1)} / EMA21 ${r.slow.toFixed(1)} → ${r.exit ? "TAKE PROFIT" : "hold"}`);
+          if (r.exit) await this.closeChase({ limitSec: 0, neverMarket: true, reason: "EMA take profit" });
+        }
+      }
+      return true;
+    }
+
+    // ---------------- salidas ----------------
+    // Chase maker reduce-only. limitSec 0 = sin límite. neverMarket: un resto < $10 se queda en el libro.
+    closeChase({ limitSec = 0, neverMarket = false, reason = "Close now" } = {}) {
+      if (this.exiting) { this.log("⏳ Already closing."); return this.exiting; }
+      this.exiting = this._chase(limitSec, neverMarket, reason).finally(() => { this.exiting = null; this.onChange(); });
+      this.onChange();
+      return this.exiting;
+    }
+    async _chase(limitSec, neverMarket, reason) {
+      if (this.pos === 0) { this.log("No open position."); return; }
+      const sell = this.pos > 0;
+      this.log(`🚪 ${reason}: closing ${sell ? "LONG" : "SHORT"} of ${Math.abs(this.pos)} ${this.coin} with a chase${limitSec ? ` (${limitSec}s, then market)` : ""}...`);
+      const t0 = this.now();
+      let active = null, lastMod = 0, warned = false, triedSmall = false;
+      while (this.running && this.pos !== 0) {
+        if (active && ["filled", "canceled", "rejected", "marginCanceled", "reduceOnlyCanceled"].includes(this.orderStatus.get(active.oid))) active = null;
+        const rem = C.roundSz(Math.abs(this.pos), this.szDec);
+        const target = sell ? this.ask : this.bid;
+        if (!target || rem === 0) { await this.sleep(150); continue; }
+        const expired = limitSec && this.now() - t0 > limitSec * 1000;
+        if (rem * target < MIN_NOTIONAL && neverMarket && !expired) {
+          if (active) {
+            if (!warned) { warned = true; this.log(`⏳ ${rem} ${this.coin} left (under $10): it stays resting at ${active.px} until it fills. No market order.`); }
+          } else if (!triedSmall) {
+            triedSmall = true;
+            const st = await this.order(!sell, target, rem).catch((e) => ({ error: e.message }));
+            if (st.resting) active = { oid: st.resting.oid, px: target };
+            else if (st.error) this.log(`⏳ ${rem} ${this.coin} left (under $10) and Hyperliquid won't take a limit that small. Your stop still protects it.`);
+          }
+          await this.sleep(500); continue;
+        }
+        if (rem * target < MIN_NOTIONAL || expired) {
+          if (active) await this.cancel(active.oid);
+          this.log(expired ? `⏱️  ${limitSec}s passed → market.` : `Remainder under $10 → market.`);
+          await this.marketClose(true);
+          return;
+        }
+        try {
+          if (!active) {
+            const st = await this.order(!sell, target, rem);
+            if (st.resting) { active = { oid: st.resting.oid, px: target }; this.log(`📤 ${rem} ${this.coin} at ${target}`); }
+          } else if (active.px !== target && this.now() - lastMod >= 300) {
+            lastMod = this.now();
+            const st = await this.modify(active.oid, !sell, target, rem);
+            if (st.resting) active = { oid: st.resting.oid, px: target };
+            else if (st.filled) active = null;
+            else if (st.error) {
+              const s = await this.info({ type: "orderStatus", user: this.cfg.address, oid: active.oid }).catch(() => null);
+              if (!s || !s.order || s.order.status !== "open") active = null;
+            }
+          }
+        } catch (e) { this.log("⚠️  " + e.message); await this.sleep(500); }
+        await this.sleep(250);
+      }
+      if (active) await this.cancel(active.oid);
+    }
+    // A mercado ya (FrontendMarket; si no lo acepta, IOC agresiva)
+    async marketClose(fromChase = false) {
+      for (let i = 0; i < 3 && this.pos !== 0; i++) {
+        const sell = this.pos > 0, sz = C.roundSz(Math.abs(this.pos), this.szDec);
+        const ref = (sell ? this.bid : this.ask) || this.last;
+        const px = C.roundPx(sell ? ref * 0.99 : ref * 1.01, this.szDec, sell ? -1 : 1);
+        if (!fromChase && i === 0) this.log(`⚡ Market close: ${sz} ${this.coin}`);
+        let st = await this.order(!sell, px, sz, "FrontendMarket").catch((e) => ({ error: e.message }));
+        if (st.error && /tif|frontendmarket|deserial/i.test(st.error)) st = await this.order(!sell, px, sz, "Ioc").catch((e) => ({ error: e.message }));
+        if (st.filled) this.log(`⚡ Closed at market: ${st.filled.totalSz} ${this.coin} at ${st.filled.avgPx}`);
+        else this.log(`⚠️  Market order: ${JSON.stringify(st)}`);
+        await this.sleep(400);
+        await this.refresh().catch(() => {});
+      }
+    }
+
+    // ---------------- cierre y journal ----------------
+    onClosed() {
+      if (this.closing) return;
+      this.closing = true;
+      this.log(`✅ Position closed (${this.coin}).`);
+      const stop = this.stop, risk = this.cfg.risk;
+      this.earlyCut = null; this.stopEdited = false; this.backup = null; this.stop = null;
+      this.cancelLeftovers().finally(() => this.journal(stop, risk).finally(() => { this.closing = false; }));
+    }
+    async cancelLeftovers() {
+      const orders = await this.info({ type: "frontendOpenOrders", user: this.cfg.address }).catch(() => []);
+      const left = orders.filter((o) => o.coin.toUpperCase() === this.coin && o.reduceOnly);
+      for (const o of left) await this.cancel(o.oid);
+      if (left.length) this.log(`Canceled ${left.length} leftover order(s) (stop/TP).`);
+    }
+    async journal(stop, risk) {
+      if (!this.cfg.journalUrl) return;
+      let trade = null;
+      for (let i = 0; i < 20 && !trade; i++) {
+        await this.sleep(1500);
+        try {
+          const rest = await this.info({ type: "userFills", user: this.cfg.address });
+          const all = new Map(rest.map((f) => [`${f.tid}-${f.oid}`, f]));
+          for (const [k, f] of this.wsFills) if (!all.has(k)) all.set(k, f);
+          trade = C.closedTrade([...all.values()], this.coin, this.monitorSince);
+          if (trade && trade.es_long !== this.closedLong) trade = null;     // es otro trade: seguir esperando
+        } catch (e) { trade = null; }
+      }
+      if (!trade) { this.log("⚠️  Couldn't find this trade's fills, so it was NOT logged to Sheets. Log it by hand."); return; }
+      delete trade.es_long;
+      trade.stop = stop; trade.riesgo = risk;
+      trade.perdida_esperada = stop ? Number((trade.tamano * Math.abs(trade.entrada - stop)).toFixed(2)) : null;
+      const rr = risk ? ` (${(trade.pnl / risk >= 0 ? "+" : "")}${(trade.pnl / risk).toFixed(2)}R)` : "";
+      this.log(`🧾 Result: $${trade.pnl >= 0 ? "+" : ""}${trade.pnl.toFixed(2)}${rr} incl. fees · entry ${trade.entrada} · exit ${trade.salida}`);
+      const body = JSON.stringify({ token: this.cfg.journalToken, trade });
+      try {
+        const r = await this.fetch(this.cfg.journalUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body });
+        const j = await r.json();
+        if (!j.ok) throw new Error(j.error || "error");
+        this.log(j.duplicado ? `📒 This trade was already in row ${j.fila}. Nothing new written.` : `📒 Trade logged in row ${j.fila} of 'Forward test #2'.`);
+      } catch (e) {
+        // Google a veces no deja leer la respuesta desde el navegador: se manda igual (la hoja evita duplicados)
+        try {
+          await this.fetch(this.cfg.journalUrl, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body });
+          this.log("📒 Sent to Sheets (Google didn't confirm the row; check the sheet).");
+        } catch (e2) { this.log(`⚠️  Couldn't log to Sheets (${e2.message}). Log it by hand.`); }
+      }
+    }
+
+    // ---------------- datos para la pantalla ----------------
+    summary() {
+      if (this.pos === 0) return null;
+      const isLong = this.pos > 0, px = this.last || (isLong ? this.bid : this.ask);
+      const pnl = this.entry && px ? (px - this.entry) * this.pos : null;
+      return { isLong, size: Math.abs(this.pos), entry: this.entry, stop: this.stop, backup: this.backup, px,
+        pnl, r: pnl !== null && this.cfg.risk ? pnl / this.cfg.risk : null };
+    }
+  }
+  return { Trader, CANDLE_SEC };
+})();
+if (typeof module !== "undefined") module.exports = Engine;
+</script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+$("apu").src = "data:image/png;base64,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";
+const LS = "pt3000m";
+const load = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
+const save = (o) => { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) {} };
+let cfg = Object.assign({ risk: 7.75, coin: "BTC", offset: 5 }, load());
+let tr = null, wake = null;
+
+// ---------- log ----------
+const logBox = $("log");
+function log(msg) {
+  const d = document.createElement("div");
+  const t = document.createElement("span"); t.className = "t"; t.textContent = new Date().toTimeString().slice(0, 8) + "  ";
+  d.append(t, document.createTextNode(msg));
+  logBox.append(d);
+  while (logBox.childNodes.length > 300) logBox.firstChild.remove();
+  logBox.scrollTop = logBox.scrollHeight;
+  try { const k = LS + "-log-" + new Date().toDateString(); const a = JSON.parse(sessionStorage.getItem(k) || "[]"); a.push(t.textContent + msg); sessionStorage.setItem(k, JSON.stringify(a.slice(-300))); } catch (e) {}
+}
+try { const k = LS + "-log-" + new Date().toDateString(); for (const l of JSON.parse(sessionStorage.getItem(k) || "[]")) { const d = document.createElement("div"); d.textContent = l; logBox.append(d); } } catch (e) {}
+
+// ---------- pantalla ----------
+const fmt = (x, d = 1) => (x === null || x === undefined || isNaN(x) ? "—" : Number(x).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
+function render() {
+  if (!tr) return;
+  $("last").textContent = fmt(tr.last);
+  $("ba").textContent = `${fmt(tr.bid, 0)} / ${fmt(tr.ask, 0)}`;
+  $("wsdot").className = "dot" + (tr.wsUp ? " on" : "");
+  $("wstxt").textContent = tr.wsUp ? "Live" : "Reconnecting…";
+  const s = tr.summary();
+  if (!s) { $("trade").innerHTML = '<div class="none">No open position</div>'; return; }
+  const side = s.isLong ? "LONG" : "SHORT";
+  if (!$("stopIn")) {
+    $("trade").innerHTML = `<div class="grid">
+      <div><div class="k">Token</div><div class="v" id="tSide"></div></div>
+      <div><div class="k">Size</div><div class="v" id="tSize"></div></div>
+      <div><div class="k">Live P/L</div><div class="v" id="tPnl"></div></div>
+      <div><div class="k">Entry</div><div class="v" id="tEntry"></div></div>
+      <div><div class="k">Backup (HL)</div><div class="v" id="tBackup"></div></div>
+      <div><div class="k">Early cut</div><div class="v" id="tEc"></div></div></div>
+      <label for="stopIn">Stop loss (last price)</label>
+      <div class="row" style="margin-top:0"><input id="stopIn" inputmode="decimal"><button id="stopSet">Set</button></div>`;
+    $("stopSet").onclick = () => { const v = parseFloat($("stopIn").value.replace(/,/g, "")); if (!isNaN(v)) { tr.setStop(v); $("stopIn").blur(); } };
+  }
+  $("tSide").textContent = `${tr.coin} ${side}`; $("tSide").className = "v " + (s.isLong ? "long" : "short");
+  $("tSize").textContent = s.size;
+  $("tPnl").textContent = s.pnl === null ? "—" : `${s.pnl >= 0 ? "+" : "−"}$${Math.abs(s.pnl).toFixed(2)}`;
+  if (s.r !== null) { const sm = document.createElement("small"); sm.textContent = `${s.r >= 0 ? "+" : ""}${s.r.toFixed(2)}R`; $("tPnl").append(sm); }
+  $("tPnl").className = "v " + (s.pnl >= 0 ? "long" : "short");
+  $("tEntry").textContent = fmt(s.entry);
+  $("tBackup").textContent = fmt(s.backup);
+  $("tEc").textContent = tr.earlyCut === null ? "—" : `${s.isLong ? "<" : ">"} ${fmt(tr.earlyCut)}`;
+  if (document.activeElement !== $("stopIn")) $("stopIn").value = s.stop === null ? "" : s.stop;
+  $("closeNow").disabled = !!tr.exiting;
+}
+setInterval(() => {
+  const s = 300000, n = Date.now(), nx = (Math.floor(n / s) + 1) * s, left = Math.round((nx - n) / 1000);
+  $("next").textContent = `Next 5m close ${new Date(nx).toTimeString().slice(0, 5)} (${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")})`;
+}, 1000);
+
+// ---------- pantalla siempre encendida ----------
+async function keepAwake() {
+  try {
+    if ("wakeLock" in navigator && document.visibilityState === "visible") {
+      wake = await navigator.wakeLock.request("screen");
+      $("awake").textContent = "Screen: stays on";
+      wake.addEventListener("release", () => { $("awake").textContent = "Screen: may lock"; });
+    } else $("awake").textContent = "Screen: may lock";
+  } catch (e) { $("awake").textContent = "Screen: tap anywhere to keep on"; }
+}
+document.addEventListener("click", () => { if (!wake || wake.released) keepAwake(); });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible" || !tr) return;
+  keepAwake();
+  log("👀 Back on screen: syncing with Hyperliquid…");
+  try { if (!tr.ws || tr.ws.readyState !== 1) { try { tr.ws && tr.ws.close(); } catch (e) {} tr.connectWS(); } } catch (e) {}
+  tr.refresh(true).catch((e) => log("⚠️  " + e.message));
+});
+
+// ---------- arranque ----------
+async function connect() {
+  if (tr) tr.stopAll();
+  if (!cfg.address || !cfg.key) { $("settings").open = true; log("Open Settings and enter your wallet address and API key."); return; }
+  try { $("sAgent").textContent = "API wallet: " + Core.address(cfg.key); } catch (e) { log("⚠️  The API key doesn't look right."); return; }
+  tr = new Engine.Trader({ address: cfg.address, key: cfg.key, coin: cfg.coin, risk: parseFloat(cfg.risk) || null, offset: 5,
+    journalUrl: cfg.journalUrl, journalToken: cfg.journalToken }, { log, onChange: render });
+  tr.emaTP = $("ema").checked; tr.lastPriceStop = $("lps").checked;
+  log(`Connecting to ${cfg.address.slice(0, 6)}…${cfg.address.slice(-4)}`);
+  try {
+    await tr.start();
+    const s = tr.summary();
+    if (s) {
+      log(`📊 Open ${s.isLong ? "LONG" : "SHORT"} ${s.size} ${tr.coin} at ${s.entry}.` + (tr.stop !== null ? ` Stop ${tr.stop} (last price) is active.` : " No backup stop found: type your stop."));
+      if (tr.emaTP) log(`📈 EMA take profit on: closes with a chase when EMA 12 crosses ${s.isLong ? "below" : "above"} EMA 21 on a 5m close.`);
+    } else log("No open position. Watching for one.");
+  } catch (e) { log("⚠️  " + e.message); }
+  render(); keepAwake();
+}
+
+// ---------- botones ----------
+$("ecAdd").onclick = () => {
+  const v = parseFloat($("ec").value.replace(/,/g, ""));
+  if (!tr || isNaN(v)) return;
+  const s = tr.summary();
+  if (!s) { log("No open position."); return; }
+  tr.earlyCut = v; $("ec").blur();
+  log(`✂️  Early cut: closes if a 5m candle closes ${s.isLong ? "below" : "above"} ${v}.`); render();
+};
+$("ecDel").onclick = () => { if (tr) { tr.earlyCut = null; log("✂️  Early cut removed."); render(); } };
+$("ema").onchange = (e) => { if (tr) { tr.emaTP = e.target.checked; log(`📈 EMA take profit ${tr.emaTP ? "on" : "off"}.`); } };
+$("lps").onchange = (e) => { if (tr) { tr.lastPriceStop = e.target.checked; log(`🛡️  Stop by last price ${tr.lastPriceStop ? "on" : "off (only the Hyperliquid backup protects you)"}.`); } };
+$("closeNow").onclick = () => { if (tr && tr.summary()) tr.closeChase({ limitSec: 0, reason: "Close now" }); else log("No open position."); };
+let armed = 0;
+$("mkt").onclick = () => {
+  if (!tr || !tr.summary()) { log("No open position."); return; }
+  if (Date.now() - armed > 3000) { armed = Date.now(); $("mkt").textContent = "Tap again to close"; setTimeout(() => ($("mkt").textContent = "Market Close"), 3000); return; }
+  armed = 0; $("mkt").textContent = "Market Close"; tr.marketClose();
+};
+
+// ---------- ajustes ----------
+const fields = { sAddr: "address", sKey: "key", sRisk: "risk", sCoin: "coin", sJUrl: "journalUrl", sJTok: "journalToken" };
+for (const [id, k] of Object.entries(fields)) if (cfg[k] !== undefined) $(id).value = cfg[k];
+$("sSave").onclick = () => {
+  for (const [id, k] of Object.entries(fields)) cfg[k] = $(id).value.trim();
+  if (cfg.key && !cfg.key.startsWith("0x")) cfg.key = "0x" + cfg.key;
+  save(cfg); $("settings").open = false; connect();
+};
+$("sForget").onclick = () => { try { localStorage.removeItem(LS); } catch (e) {} cfg = { risk: 7.75, coin: "BTC", offset: 5 }; for (const id of Object.keys(fields)) $(id).value = ""; if (tr) tr.stopAll(); log("Keys removed from this phone."); };
+
+connect();
+}
+</script>
+</body>
+</html>
